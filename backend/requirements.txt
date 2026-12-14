@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+requests
+selectolax
+googlenewsdecoder
+python-dotenv
+google-genai
+bcrypt

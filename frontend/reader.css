@@ -1,0 +1,42 @@
+body{margin:0;background:#f8fafc;color:#17243b;font-family:"Noto Sans KR",sans-serif}
+*{box-sizing:border-box}
+main{max-width:1120px;margin:32px auto;padding:0 16px 80px;overflow-wrap:anywhere}
+main>*+*{margin-top:20px}
+main article,main section.bg-white{background:white;border:1px solid #e1ecf4;border-radius:18px;padding:22px}
+main article a{display:inline-block;text-decoration:none;color:#0b577b}
+button,select{cursor:pointer}
+input,select,button{font:inherit;max-width:100%;min-width:0}
+main input,main select{background:white;border:1px solid #cdddea;border-radius:10px;padding:10px}
+main button{padding:9px 14px;background:#e4f4fe;color:#075985;border:0;border-radius:10px}
+button:disabled{opacity:.55;cursor:wait}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+.filters label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#435770}
+.filters select,.filters input{width:100%;font-size:14px;color:#17243b}
+.status{padding:18px 0;font-size:14px;color:#486078}
+.busy:before{content:"";display:inline-block;width:15px;height:15px;border:2px solid #bae6fd;border-top-color:#0369a1;border-radius:50%;margin-right:10px;vertical-align:middle;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.busy:before{animation:none}}
+.reader p{font-size:var(--size,17px);line-height:1.95;word-break:keep-all}
+.reader mark{background:#fef3b5;color:inherit}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools a{margin:0}
+@media(max-width:640px){
+main{margin-top:20px!important;padding:0 12px 30px!important}
+main article,main section.bg-white{padding:16px!important}
+main h2{font-size:21px!important}
+main div:has(>input),main form{flex-wrap:wrap}
+main div:has(>input)>input,main form>input{flex-basis:100%!important;width:100%}
+main button{white-space:normal}
+.filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
+.source-info,.definition{padding:18px;border-radius:14px;border:1px solid #cbdfea;background:#f8fbff;line-height:1.7}
+.source-info>*+*{margin-top:8px}
+.reader .term{padding:0;background:transparent;color:#0369a1;border-bottom:1px dashed #0369a1;border-radius:0;font:inherit;font-weight:600}
+.definition{background:#eef9ff;margin:12px 0}
+details summary{cursor:pointer;color:#075985;font-weight:600}
+.filters{grid-template-columns:repeat(auto-fit,minmax(min(154px,100%),1fr))}
+@media(max-width:640px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.question-search-form select[name="days"]{font-size:14px}

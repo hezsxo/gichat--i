@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+
+<html lang="ko">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>기찾이</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+
+    @font-face {
+
+      font-family: 'Alibaba Sans TC';
+
+      src: local('Alibaba Sans TC'), local('AlibabaSansTC-Bold');
+
+      font-weight: 700;
+
+    }
+
+    body { font-family: 'Noto Sans KR', sans-serif; }
+
+    h1, h2, h3, h4, .font-heading, .font-bold, .font-extrabold, .font-black {
+
+      font-family: 'Alibaba Sans TC', 'Noto Sans KR', sans-serif;
+
+    }
+
+    .font-mono-badge { font-family: 'IBM Plex Mono', 'Noto Sans KR', monospace; }
+
+
+
+    .article-card {
+
+      border-color: #E2E8F0;
+
+      transition: all 0.2s ease;
+
+    }
+
+    .article-card:hover {
+
+      border-color: #38BDF8;
+
+    }
+
+    .article-card:hover .card-title {
+
+      color: #0284C7;
+
+    }
+
+    .article-card:has(button:hover) {
+
+      border-color: #E2E8F0 !important;
+
+    }
+
+    .article-card:has(button:hover) .card-title {
+
+      color: #0F172A !important;
+
+    }
+
+  </style>
+
+  <link rel="stylesheet" href="reader.css">
+  <link rel="stylesheet" href="design.css">
+</head>
+
+<body class="bg-[#F8FAFC] text-slate-800 min-h-screen flex flex-col">
+
+
+
+  <!-- Header -->
+
+  <header class="bg-white border-b border-slate-200 px-12 py-3 flex justify-between items-center">
+
+    <div class="flex items-center space-x-10">
+
+      <a href="index.html" class="inline-flex items-center">
+
+        <img src="logo.png" alt="기찾이 로고" class="h-7 w-auto object-contain">
+
+      </a>
+
+      <nav class="flex space-x-7 text-sm">
+
+        <a href="index.html" class="font-medium text-slate-600 hover:text-slate-900 transition">홈</a>
+
+        <a href="ai-search.html" class="font-bold text-[#38BDF8]">AI 기사 찾기</a>
+
+        <a href="search.html" class="font-medium text-slate-600 hover:text-slate-900 transition">검색</a>
+
+        <a href="word-learning.html" class="font-medium text-slate-600 hover:text-slate-900 transition">단어 학습</a>
+
+        <a href="saved-articles.html" class="font-medium text-slate-600 hover:text-slate-900 transition">저장한 기사</a>
+
+        <a href="mypage.html" class="font-medium text-slate-600 hover:text-slate-900 transition">마이페이지</a>
+
+      </nav>
+
+    </div>
+
+    <a href="login.html" class="bg-[#38BDF8] text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-sky-500 transition">로그인</a>
+
+  </header>
+
+
+
+  <!-- Main Container -->
+
+  <main class="reference-main">
+
+</main>
+<script src="site.js"></script>
+</body></html>
