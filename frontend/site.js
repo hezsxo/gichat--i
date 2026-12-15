@@ -540,7 +540,7 @@ function readStorage(store, key, fallback) {
 function writeStorage(store,key,value) {
   try {store.setItem(key,JSON.stringify(value));} catch {}
 }
-function wordView() {
+function wordView(userId) {
   main.classList.add('word-page');
   const lead=add(main,'section');
   pageTitle(lead,'단어 학습','뉴스에 나오는 어려운 말을 뜻, 예문, 관련 단어로 익혀요.');
@@ -597,6 +597,7 @@ function wordView() {
   }
   function go(word) {
     history.replaceState(null,'','?'+new URLSearchParams({word}));
+    recordProfileActivity(userId,'wordsByDay',word);
     select(word);
   }
   for (const word of entries.keys()) {
@@ -607,7 +608,7 @@ function wordView() {
   select(current);
 }
 
-function articleWords(parent,a) {
+function articleWords(parent,a,userId) {
   const words=a.context.words;
   if (!words.length) return null;
   writeStorage(sessionStorage,'gichati.article-words',words.map(entry=>({...entry,articleId:a.id,articleTitle:a.title})));
@@ -623,6 +624,7 @@ function articleWords(parent,a) {
   const result=add(section,'div','','word-result');
   result.hidden=true;
   function explain(entry,moveToResult=false) {
+    recordProfileActivity(userId,'wordsByDay',entry.word);
     input.value=entry.word;
     result.hidden=false;
     result.replaceChildren();
@@ -687,7 +689,7 @@ function markText(parent,a,onWord) {
     insert(paragraph,text.slice(offset));
   }
 }
-async function detail(refresh=false) {
+async function detail(refresh=false,userId=null) {
   main.replaceChildren();
   const back=action(main,'← 목록으로');
   back.onclick=()=>document.referrer.startsWith(location.origin+'/')?history.back():location.assign('/search.html');
@@ -696,6 +698,7 @@ async function detail(refresh=false) {
   try {
     const id=encodeURIComponent(params.get('id')||'missing');
     const a=await api('/api/articles/'+id+(refresh?'?refresh=true':''));
+    recordProfileActivity(userId,'articlesByDay',{id:a.id,title:a.title,source:a.source,pub_date:a.pub_date});
     box.replaceChildren();
     const intro=add(box,'section','','detail-intro');
     const context=a.context;
@@ -735,7 +738,7 @@ async function detail(refresh=false) {
     }
     if (a.error) {
       add(notes,'p',a.error,'small-note');
-      action(notes,'본문과 요약 다시 시도').onclick=()=>detail(true);
+      action(notes,'본문과 요약 다시 시도').onclick=()=>detail(true,userId);
     }
 
     const article=add(box,'section','','detail-section');
@@ -752,28 +755,13 @@ async function detail(refresh=false) {
     }
     if (!a.paragraphs.length) add(reader,'p','본문을 가져오지 못했어요. 원문 링크에서 확인해 주세요.');
     else if (context.words.length) add(reader,'p','밑줄 친 단어를 선택하면 풀이를 볼 수 있어요.','small-note');
-    const words=articleWords(box,a);
+    const words=articleWords(box,a,userId);
     markText(reader,a,words?.explain);
     readingHelp(box,a);
   } catch (error) {
     box.replaceChildren();
     showError(add(box,'p','','status'),error);
-    action(box,'다시 시도').onclick=()=>detail(refresh);
-  }
-}
-
-function profileCards(parent,items) {
-  parent.replaceChildren();
-  if (!items.length) return add(parent,'p','표시할 기사가 없습니다.',muted);
-  const grid=add(parent,'div','','grid grid-cols-1 md:grid-cols-3 gap-4');
-  for(const a of items) {
-    const card=add(grid,'article','',panel+' flex flex-col items-start');
-    add(card,'p',[a.category,page!=='ai-search' && a.difficulty?'난이도 '+a.difficulty:'',a.source,a.pub_date?.slice(0,10)].filter(Boolean).join(' · '),muted);
-    link(card,a.title,'article-detail.html?id='+encodeURIComponent(a.id),'font-bold text-lg hover:text-sky-600 flex-1');
-    if(a.caution)add(card,'small',a.caution,'text-amber-800');
-    if(a.matched?.length)add(card,'small','제목과 일치 · '+a.matched.join(', '),muted);
-    if(a.summary_first) add(card,'p',a.summary_first,muted);
-    saveButton(card,a.id);
+    action(box,'다시 시도').onclick=()=>detail(refresh,userId);
   }
 }
 
@@ -855,82 +843,252 @@ function authForm() {
     finally {btn.disabled=false;}
   };
 }
-function showProfile(user) {
-  const profile=add(main,'section','',panel);
-  const title=heading(profile,'마이페이지');
-  function showName(name) {
-    title.textContent=name?name+'님의 마이페이지':'마이페이지';
-  }
-  showName(user.display_name);
-  add(profile,'p','가입일 · '+String(user.created_at).slice(0,10),muted);
+const interestTopics=['IT·개발','의료·보건','교육','경영·경제','디자인·예술','공학·제조','법·행정'];
+const weekdayLabels=['월','화','수','목','금','토','일'];
+const dayLength=24*60*60*1000;
 
-  const form=add(profile,'form');
-  const label=add(form,'label','이름','block text-sm font-semibold mb-2');
+function profileStorageKey(userId) {
+  return 'gichati.learning-profile.'+userId;
+}
+function loadProfileActivity(userId) {
+  return readStorage(localStorage,profileStorageKey(userId),{}) || {};
+}
+function studyDate(now=Date.now()) {
+  return new Date(now+9*60*60*1000).toISOString().slice(0,10);
+}
+function recordProfileActivity(userId,field,entry) {
+  if (userId==null) return;
+  const profile=loadProfileActivity(userId);
+  const today=studyDate();
+  const history=profile[field]||{};
+  const isArticle=field==='articlesByDay';
+  const key=isArticle?entry.id:entry;
+  if (history[today]?.includes(key)) {
+    // Keep the recently opened article order even if today's count stays the same.
+    if (!isArticle) return;
+  }
+  history[today]=[...new Set([...(history[today]||[]),key])];
+  const retain=studyDate(Date.now()-28*dayLength);
+  for (const date of Object.keys(history)) if (date<retain) delete history[date];
+  profile[field]=history;
+
+  if (isArticle) {
+    profile.recentArticles=[entry,...(profile.recentArticles||[]).filter(old=>old.id!==entry.id)].slice(0,12);
+  } else {
+    profile.recentWords=[entry,...(profile.recentWords||[]).filter(old=>old!==entry)].slice(0,30);
+  }
+  writeStorage(localStorage,profileStorageKey(userId),profile);
+}
+function weekDates(today,offset=0) {
+  const stamp=Date.parse(today+'T00:00:00Z');
+  const day=(new Date(stamp).getUTCDay()+6)%7;
+  const monday=stamp+(-day+offset*7)*dayLength;
+  return weekdayLabels.map((_,index)=>new Date(monday+index*dayLength).toISOString().slice(0,10));
+}
+function uniqueThisWeek(records,dates) {
+  return new Set(dates.flatMap(date=>records[date]||[])).size;
+}
+function profileInterests(section,userId,profile) {
+  heading(section,'관심 분야');
+  const selection=new Set(profile.interests||[]);
+  const options=add(section,'div','','profile-chips');
+  for (const topic of interestTopics) {
+    const button=action(options,topic);
+    button.setAttribute('aria-pressed',String(selection.has(topic)));
+    button.onclick=()=>{
+      if (selection.has(topic)) selection.delete(topic);
+      else selection.add(topic);
+      button.setAttribute('aria-pressed',String(selection.has(topic)));
+      const current=loadProfileActivity(userId);
+      current.interests=interestTopics.filter(item=>selection.has(item));
+      writeStorage(localStorage,profileStorageKey(userId),current);
+    };
+  }
+}
+
+function profileAccount(section,user,personalHeading) {
+  heading(section,'회원 정보');
+  const card=add(section,'div','','profile-card');
+  const list=add(card,'dl','','profile-fields');
+  function field(label,value) {
+    const row=add(list,'div');
+    add(row,'dt',label);
+    return add(row,'dd',value);
+  }
+  function showName(name) {
+    personalHeading.textContent=name?name+'님의 마이페이지':'마이페이지';
+  }
+  const display=field('이름',user.display_name||'이름을 등록해 주세요.');
+  field('가입일',user.created_at?String(user.created_at).slice(0,10):'');
+  field('로그인 방식','아이디와 비밀번호');
+
+  const controls=add(card,'div','','tools profile-actions');
+  const edit=action(controls,user.display_name?'이름 수정':'이름 등록');
+  const logout=action(controls,'로그아웃');
+  const form=add(card,'form','','profile-name-form');
+  form.hidden=true;
+  const label=add(form,'label','새 이름','small-note');
   label.htmlFor='profile-display-name';
-  const fields=add(form,'div','','tools');
-  const input=add(fields,'input');
+  const row=add(form,'div','','tools');
+  const input=add(row,'input');
   input.id=label.htmlFor;
   input.autocomplete='name';
   input.maxLength=50;
   input.required=true;
-  input.placeholder='이름을 입력하세요.';
-  input.value=user.display_name||'';
-  const submit=add(fields,'button','이름 저장',blue);
+  let savedName=user.display_name||'';
+  const submit=add(row,'button','저장','design-button primary-button');
   submit.type='submit';
-  const status=add(form,'p',user.display_name?'':'이름을 등록하면 로그인 후 화면에 표시됩니다.',muted);
+  const cancel=action(row,'취소');
+  const status=add(form,'p','','small-note');
   status.setAttribute('role','status');
+  function closeEditor() {
+    form.hidden=true;
+    edit.setAttribute('aria-expanded','false');
+    edit.focus();
+  }
+  edit.setAttribute('aria-expanded','false');
+  edit.onclick=()=>{
+    input.value=savedName;
+    status.textContent='';
+    form.hidden=false;
+    edit.setAttribute('aria-expanded','true');
+    input.focus();
+  };
+  cancel.onclick=closeEditor;
   form.onsubmit=async event=>{
     event.preventDefault();
     const name=input.value.trim();
-    if(!name){
-      showError(status,Error('이름을 입력하세요.'));
-      input.focus();
-      return;
-    }
+    if (!name) { showError(status,Error('이름을 입력하세요.'));input.focus();return; }
     submit.disabled=true;
-    try{
+    try {
       const updated=await api('/me','PATCH',{display_name:name});
-      input.value=updated.display_name;
-      showName(updated.display_name);
-      status.setAttribute('role','status');
-      status.textContent='이름을 저장했어요.';
-    }catch(error){
-      showError(status,error);
-    }finally{
-      submit.disabled=false;
-    }
+      savedName=updated.display_name;
+      display.textContent=savedName;
+      edit.textContent='이름 수정';
+      showName(savedName);
+      closeEditor();
+    } catch (error) { showError(status,error); }
+    finally { submit.disabled=false; }
   };
-
-  add(profile,'button','로그아웃',blue).onclick=async()=>{
-    try {await api('/auth/logout','POST');location.replace('/');}
-    catch(e){alert(e.message);}
+  logout.onclick=async()=>{
+    logout.disabled=true;
+    try { await api('/auth/logout','POST');location.replace('/'); }
+    catch (error) { alert(error.message);logout.disabled=false; }
   };
+  showName(savedName);
 }
+
+function profileRecent(section,recentArticles) {
+  const bar=add(section,'div','','section-bar profile-section-bar');
+  heading(bar,'최근 본 기사');
+  link(bar,'저장한 기사','saved-articles.html','quiet-link small-note');
+  const card=add(section,'div','','profile-card profile-recent');
+  if (!recentArticles.length) {
+    add(card,'p','아직 본 기사가 없어요.','small-note');
+    link(card,'기사 찾기','search.html','quiet-link small-note');
+    return;
+  }
+  for (const article of recentArticles.slice(0,3)) {
+    const entry=add(card,'div');
+    link(entry,article.title,articleUrl(article.id),'article-link');
+    const metadata=meta(article);
+    if (metadata) add(entry,'p',metadata,'small-note');
+  }
+}
+
+function profileWords(section,words) {
+  const bar=add(section,'div','','section-bar profile-section-bar');
+  heading(bar,'학습한 단어');
+  add(bar,'span',words.length+'개','small-note');
+  if (!words.length) {
+    add(section,'p','뜻을 확인한 단어가 여기에 표시돼요.','small-note');
+    link(section,'단어 학습 열기','word-learning.html','quiet-link small-note');
+    return;
+  }
+  const group=add(section,'div','','profile-chips');
+  for (const word of words) {
+    if (Object.hasOwn(wordEntries,word)) link(group,word,'word-learning.html?'+new URLSearchParams({word}),'design-button');
+    else add(group,'span',word,'design-button');
+  }
+}
+
+function profileWeek(section,profile) {
+  heading(section,'주간 학습 기록');
+  const articleDays=profile.articlesByDay||{};
+  const wordDays=profile.wordsByDay||{};
+  const today=studyDate();
+  const thisWeek=weekDates(today);
+  const lastWeek=weekDates(today,-1);
+  const articles=uniqueThisWeek(articleDays,thisWeek);
+  const words=uniqueThisWeek(wordDays,thisWeek);
+  const difference=articles-uniqueThisWeek(articleDays,lastWeek);
+  const metrics=add(section,'div','','profile-metrics');
+  function metric(label,value,unit,description) {
+    const card=add(metrics,'div','','profile-card');
+    add(card,'h3',label,'profile-label');
+    const number=add(card,'p','','profile-metric-value');
+    add(number,'strong',String(value));
+    number.append(' '+unit);
+    add(card,'p',description,'small-note');
+  }
+  const trend=difference?('지난주 대비 '+(difference>0?'+':'')+difference+'건'):'지난주와 같은 건수';
+  metric('읽은 기사',articles,'건',articles||difference?trend:'이번 주에 열어 본 기사');
+  metric('학습한 단어',words,'개','이번 주에 뜻을 확인한 단어');
+
+  const figure=add(section,'figure','','profile-card profile-chart');
+  add(figure,'figcaption','요일별 기사 열람','small-note');
+  const graph=add(figure,'ol','','profile-bars');
+  const counts=thisWeek.map(day=>(articleDays[day]||[]).length);
+  const maximum=Math.max(1,...counts);
+  for (const [index,count] of counts.entries()) {
+    const item=add(graph,'li');
+    item.setAttribute('aria-label',weekdayLabels[index]+'요일 '+count+'건');
+    if (thisWeek[index]===today) item.classList.add('profile-today');
+    const column=add(item,'div','','profile-bar-column');
+    const bar=add(column,'span','','profile-bar');
+    bar.style.height=(count?Math.max(7,count/maximum*100):2)+'%';
+    add(item,'span',weekdayLabels[index],'profile-day');
+    if (count) bar.title=count+'건';
+  }
+}
+
+function showProfile(user) {
+  const profile=loadProfileActivity(user.id);
+  const intro=add(main,'section');
+  pageTitle(intro,'마이페이지');
+  const columns=add(main,'div','','profile-columns');
+  const left=add(columns,'div','','profile-column');
+  const right=add(columns,'div','','profile-column');
+  profileInterests(add(left,'section'),user.id,profile);
+  profileAccount(add(left,'section'),user,intro.querySelector('h1'));
+  profileRecent(add(right,'section'),profile.recentArticles||[]);
+  profileWords(add(right,'section'),profile.recentWords||[]);
+  profileWeek(add(main,'section','','profile-week'),profile);
+}
+
 async function start() {
   if(page==='login'||page==='signup') authForm();
   const {user}=await api('/me');
   const nav=document.querySelector('header a[href="login.html"]');
   if(user && nav) nav.hidden=true;
-  if(page==='word-learning') {wordView();return;}
+  if(page==='word-learning') {wordView(user?.id);return;}
   if(page==='login'||page==='signup') return;
   if(page==='mypage') {
     if(!user) return location.replace('login.html');
     showProfile(user);
+    return;
   }
-  if(page.startsWith('saved-')||page==='mypage') {
+  if(page.startsWith('saved-')) {
     const result=await api('/api/saved');
     result.items.forEach(a=>saved.add(a.id));
-    if (page==='mypage') {
-      heading(main,'저장한 기사 · '+result.count+'건');
-      profileCards(add(main,'div'),result.items);
-    } else savedView(result.items,user);
+    savedView(result.items,user);
     return;
   }
   (await api('/api/saved/ids')).ids.forEach(id=>saved.add(id));
   if(page==='index') home();
   if(page==='search') searchPage();
   if(page==='ai-search') aiSearchPage();
-  if(page==='article-detail') await detail();
+  if(page==='article-detail') await detail(false,user?.id);
 }
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 start().catch(e=>{showError(add(main,'p'),e);add(main,'button','다시 시도').onclick=()=>location.reload();});

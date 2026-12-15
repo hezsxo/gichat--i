@@ -265,3 +265,86 @@ main.reference-main.auth-page {max-width:474px;margin-top:106px}
   main.reference-main .auth-inline {flex-wrap:nowrap}
   main.reference-main .auth-inline>input {flex-basis:0!important;width:0!important}
 }
+
+/* My page */
+.reference-main.profile-page .profile-columns {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:20px;
+  margin-top:26px;
+}
+.reference-main.profile-page .profile-column {min-width:0}
+.reference-main.profile-page .profile-column>section+section {margin-top:36px}
+.reference-main.profile-page :is(.profile-column,.profile-week) h2 {margin-bottom:14px}
+.reference-main.profile-page .profile-section-bar {gap:8px;margin-bottom:14px}
+.reference-main.profile-page .profile-section-bar h2 {margin:0}
+.reference-main.profile-page .profile-card {
+  padding:18px;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:11px;
+}
+.reference-main.profile-page .profile-chips {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  max-width:530px;
+}
+.reference-main.profile-page .profile-chips .design-button {border-radius:999px;text-decoration:none}
+.reference-main.profile-page .profile-fields {margin:0}
+.reference-main.profile-page .profile-fields>div {padding:0 0 13px}
+.reference-main.profile-page .profile-fields>div+div {padding-top:13px;border-top:1px solid var(--line)}
+.reference-main.profile-page :is(.profile-fields dt,.profile-label) {
+  color:#186ccc;
+  font-size:13px;
+  font-weight:600;
+}
+.reference-main.profile-page .profile-fields dd {margin:4px 0 0}
+.reference-main.profile-page .profile-name-form {margin-top:14px}
+.reference-main.profile-page .profile-name-form .tools {margin-top:4px}
+.reference-main.profile-page .profile-name-form [role="alert"] {color:#9b2525}
+.reference-main.profile-page .profile-recent>div {padding:12px 0}
+.reference-main.profile-page .profile-recent>div:first-child {padding-top:0}
+.reference-main.profile-page .profile-recent>div:last-child {padding-bottom:0}
+.reference-main.profile-page .profile-recent>div+div {border-top:1px solid var(--line)}
+.reference-main.profile-page .profile-recent .small-note {margin-top:3px}
+.reference-main.profile-page .profile-metrics {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:20px;
+  max-width:632px;
+}
+.reference-main.profile-page .profile-metric-value {margin:8px 0 0;font-size:14px}
+.reference-main.profile-page .profile-metric-value strong {font-size:22px}
+.reference-main.profile-page .profile-chart {margin:24px 0 0}
+.reference-main.profile-page .profile-bars {
+  list-style:none;
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:clamp(7px,3vw,50px);
+  margin:0;
+  padding:6px clamp(0px,2vw,24px) 0;
+}
+.reference-main.profile-page .profile-bars li {min-width:0;text-align:center}
+.reference-main.profile-page .profile-bar-column {
+  height:112px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+}
+.reference-main.profile-page .profile-bar {
+  display:block;
+  width:100%;
+  max-width:100px;
+  border-radius:10px 10px 0 0;
+  background:#cfe9fc;
+}
+.reference-main.profile-page .profile-today .profile-bar {background:#a1d5ff}
+.reference-main.profile-page .profile-day {display:inline-block;margin-top:6px;font-size:13px}
+@media (max-width:720px) {
+  .reference-main.profile-page .profile-columns {grid-template-columns:1fr;gap:26px}
+  .reference-main.profile-page .profile-column>section+section {margin-top:26px}
+  .reference-main.profile-page .profile-metrics {gap:10px}
+  .reference-main.profile-page .profile-card {padding:14px}
+  .reference-main.profile-page .profile-bar-column {height:90px}
+}
